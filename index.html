@@ -23,6 +23,77 @@
     .scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     .scrollbar::-webkit-scrollbar-track { background: transparent; }
+
+    /* Nền canvas sơ đồ khối giống smart-org-chart */
+    .org-canvas {
+      background-color: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Đường nối vuông góc (orthogonal connectors) cho cây sơ đồ khối */
+    .org-tree ul {
+      display: flex;
+      justify-content: center;
+      padding-top: 22px;
+      position: relative;
+      gap: 14px;
+    }
+    .org-tree li {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      padding-top: 22px;
+    }
+    .org-tree li::before,
+    .org-tree li::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 50%;
+      width: calc(50% + 8px);
+      height: 22px;
+      border-top: 1.5px solid #cbd5e1;
+    }
+    .org-tree li::after {
+      right: auto;
+      left: 50%;
+      border-left: 1.5px solid #cbd5e1;
+    }
+    .org-tree li:only-child::before,
+    .org-tree li:only-child::after {
+      display: none;
+    }
+    .org-tree li:only-child {
+      padding-top: 0;
+    }
+    .org-tree li:first-child::before,
+    .org-tree li:last-child::after {
+      border: 0 none;
+    }
+    .org-tree li:last-child::before {
+      border-right: 1.5px solid #cbd5e1;
+      border-radius: 0 6px 0 0;
+    }
+    .org-tree li:first-child::after {
+      border-radius: 6px 0 0 0;
+    }
+    .org-tree ul::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 0;
+      height: 22px;
+      border-left: 1.5px solid #cbd5e1;
+    }
+    .org-tree > ul {
+      padding-top: 0;
+    }
+    .org-tree > ul::before {
+      display: none;
+    }
   </style>
 </head>
 <body class="h-screen overflow-hidden flex text-[14px]">

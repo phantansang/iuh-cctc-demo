@@ -15,6 +15,10 @@
     viewMode: 'tree',
     selectedBoPhanId: 'iuh',
     expanded: new Set(['iuh', 'cntt', 'kck', 'kkho', 'phqn', 'kcn-phqn', 'csth']),
+    orgExpanded: new Set(['iuh', 'nhom:iuh:l-phanhieu', 'phqn', 'csth']),
+    orgNhomTheoLoai: true,
+    orgZoom: 0.9,
+    orgDrawerOpen: false,
     search: '',
     capFilter: '',
     loaiBoPhan: structuredClone(DATA.loaiBoPhan),
@@ -164,6 +168,12 @@
           </div>
 
           <div class="flex items-center gap-2 shrink-0">
+            ${state.viewMode === 'block' ? `
+              <label class="inline-flex items-center gap-1.5 cursor-pointer rounded-[6px] border border-[#e5e7eb] bg-[#f8fafc] px-2.5 h-8 text-[12px] font-medium text-[#374151] hover:border-[#cbd5e1]">
+                <input id="chkNhomTheoLoai" type="checkbox" ${state.orgNhomTheoLoai ? 'checked' : ''} class="h-3.5 w-3.5 accent-[#0075e1] rounded" />
+                <span>Nhóm theo loại</span>
+              </label>
+            ` : ''}
             <div class="inline-flex items-center gap-0.5 rounded-[8px] border border-[#dbeafe] bg-white p-[3px]">
               ${[
                 { id: 'tree', label: 'Xem cây', icon: '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>' },
@@ -198,9 +208,17 @@
       activeList.forEach(b => state.expanded.add(b.id));
       renderBoPhanBody(activeList, getFilteredSet(activeList));
     });
+    const chkNhom = document.getElementById('chkNhomTheoLoai');
+    if (chkNhom) {
+      chkNhom.addEventListener('change', () => {
+        state.orgNhomTheoLoai = chkNhom.checked;
+        renderBoPhanBody(activeList, getFilteredSet(activeList));
+      });
+    }
     content.querySelectorAll('[data-view]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.viewMode = btn.getAttribute('data-view');
+        state.orgDrawerOpen = false;
         renderBoPhanScreen();
       });
     });
@@ -227,8 +245,8 @@
       renderTreeList(activeList, filterSet);
       renderBoPhanDetail();
     } else if (state.viewMode === 'block') {
-      host.innerHTML = `<div id="blockHost" class="h-full overflow-auto scrollbar p-5 bg-[#f8fafc]"></div>`;
-      renderBlockView(activeList);
+      host.innerHTML = `<div id="blockHost" class="relative h-full overflow-hidden org-canvas flex flex-col"></div>`;
+      renderBlockView(activeList, filterSet);
     } else {
       host.innerHTML = `<div id="tableHost" class="h-full overflow-auto scrollbar bg-white"></div>`;
       renderTableView(activeList, filterSet);
@@ -286,7 +304,7 @@
     });
   }
 
-  function renderBoPhanDetail() {
+  function renderBoPhanDetail(targetId = 'detailHost', showCloseBtn = false) {
     const bp = getBoPhan(state.selectedBoPhanId);
     if (!bp) return;
     const cap = getCap(bp);
@@ -298,12 +316,18 @@
     const banLD = cap === 1 ? getBanLanhDaoOf(bp.id) : null;
     const ownedDiaDiem = cap === 1 ? state.diaDiem.filter(d => d.idBoPhan === bp.id) : [];
 
-    const host = document.getElementById('detailHost');
+    const host = document.getElementById(targetId);
+    if (!host) return;
     host.innerHTML = `
       <!-- asc-bo-phan-overview -->
       <div class="relative overflow-hidden border-b border-[#eaeaea] shrink-0">
         ${WAVE_BG}
         <div class="relative flex flex-col px-4 py-3">
+          ${showCloseBtn ? `
+            <button id="btnCloseOrgDrawer" title="Đóng chi tiết" class="absolute top-2.5 right-2.5 z-10 h-7 w-7 rounded-md bg-white/80 border border-[#e5e7eb] flex items-center justify-center text-[#6b7280] hover:text-[#111827] hover:bg-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          ` : ''}
           ${ancestors.length ? `
             <nav class="flex flex-wrap items-center gap-1 pb-2 text-[12px] text-[#4b5563]">
               ${ancestors.map((a, idx) => `
@@ -463,80 +487,232 @@
     });
     const addDdBtn = document.getElementById('btnAddDiaDiemFromDetail');
     if (addDdBtn) addDdBtn.addEventListener('click', () => openDiaDiemModal(null, bp.id));
+    const closeDrawerBtn = document.getElementById('btnCloseOrgDrawer');
+    if (closeDrawerBtn) {
+      closeDrawerBtn.addEventListener('click', () => {
+        state.orgDrawerOpen = false;
+        renderBlockView(getActiveBoPhanList(), getFilteredSet(getActiveBoPhanList()));
+      });
+    }
   }
 
-  function renderBlockView(activeList) {
-    const root = getBoPhan('iuh');
-    const directCap2 = activeList.filter(b => b.parentId === 'iuh' && getCap(b) === 2);
-    const childCap1 = activeList.filter(b => b.parentId === 'iuh' && getCap(b) === 1);
+  // ===== SƠ ĐỒ KHỐI (smart-org-chart + orgCardTpl giống asc.hrm.fe) =====
+  function getEffectiveLeaders(bp) {
+    if (getCap(bp) === 1) {
+      const banLD = getBanLanhDaoOf(bp.id);
+      if (banLD && banLD.lanhDao?.length) return banLD.lanhDao;
+    }
+    return bp.lanhDao || [];
+  }
 
-    const groups = [
-      { title: 'Ban lãnh đạo & Hội đồng', items: directCap2.filter(b => ['l-ban', 'l-hoidong'].includes(b.idLoai)) },
-      { title: 'Phòng chức năng', items: directCap2.filter(b => b.idLoai === 'l-phong') },
-      { title: 'Khoa đào tạo', items: directCap2.filter(b => b.idLoai === 'l-khoa') },
-      { title: 'Viện, Trung tâm & Đơn vị khác', items: directCap2.filter(b => ['l-vien', 'l-tt', 'l-khac'].includes(b.idLoai)) },
-    ];
+  function buildOrgNode(bp, activeList, filterSet) {
+    const rawKids = activeList.filter(c => c.parentId === bp.id && (!filterSet || filterSet.has(c.id)));
+    let children = [];
 
-    const host = document.getElementById('blockHost');
-    host.innerHTML = `
-      <div class="min-w-[820px] flex flex-col items-center gap-4">
-        <div data-jump="iuh" class="cursor-pointer rounded-[10px] border-2 border-[#1F3A68] bg-[#F3F6FA] px-6 py-3 text-center shadow-xs hover:shadow">
-          <div class="text-[11px] font-semibold uppercase tracking-wide text-[#1F3A68]">Cấp 1 – Điều hành · Cơ sở đào tạo</div>
-          <div class="text-[15px] font-bold text-[#111827] mt-0.5">${root.ten}</div>
-          <div class="text-[12px] text-[#6b7280] mt-0.5">${root.soNhanSu} nhân sự · ${state.diaDiem.filter(d => d.idBoPhan === 'iuh').length} cơ sở</div>
-        </div>
-        <div class="w-px h-5 bg-[#cbd5e1]"></div>
-        <div class="grid grid-cols-1 ${childCap1.length ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4 w-full">
-          <div class="${childCap1.length ? 'md:col-span-1' : 'md:col-span-2'} rounded-[10px] border border-[#EADFCC] bg-[#FAF6EF] p-3.5 space-y-3">
-            <div class="text-[12px] font-semibold text-[#7E5617] border-b border-[#EADFCC] pb-1.5">Khối trực thuộc TP.HCM (Tầng 2 · Cấp 2)</div>
-            ${groups.map(g => `
-              <div>
-                <div class="text-[11px] font-semibold uppercase tracking-wide text-[#6b7280] mb-1">${g.title} (${g.items.length})</div>
-                <div class="space-y-1">
-                  ${g.items.map(n => `
-                    <div data-jump="${n.id}" class="cursor-pointer rounded-[6px] border border-[#EADFCC] bg-white px-2.5 py-1.5 text-[12px] hover:border-[#9A6A1F] flex items-center justify-between gap-2">
-                      <span class="font-medium text-[#111827] truncate">${n.ten}</span>
-                      <span class="shrink-0 font-mono text-[11px] text-[#7E5617]">${n.ma}</span>
-                    </div>
-                  `).join('')}
-                </div>
-              </div>
-            `).join('')}
+    // Giống bo-phan.component.ts (NHOM_MIN_CHILDREN = 8): khi bật Nhóm theo loại và có >= 8 con, gom theo Loại đơn vị
+    if (state.orgNhomTheoLoai && !filterSet && rawKids.length >= 8) {
+      const byLoai = new Map();
+      rawKids.forEach(c => {
+        if (!byLoai.has(c.idLoai)) byLoai.set(c.idLoai, []);
+        byLoai.get(c.idLoai).push(c);
+      });
+      byLoai.forEach((items, idLoai) => {
+        const loai = getLoai(idLoai);
+        if (items.length === 1) {
+          children.push(buildOrgNode(items[0], activeList, filterSet));
+        } else {
+          const groupId = `nhom:${bp.id}:${idLoai}`;
+          const totalStaff = items.reduce((sum, x) => sum + (x.soNhanSu || 0), 0);
+          children.push({
+            id: groupId,
+            isGroup: true,
+            name: `${loai?.ten || 'Nhóm'} (${items.length})`,
+            code: loai?.ma || '',
+            cap: loai?.cap ?? 2,
+            typeLabel: `Nhóm · ${DATA.CAP_LABEL[loai?.cap ?? 2]}`,
+            soLuongNhanSu: totalStaff,
+            leaders: [],
+            children: items.map(x => buildOrgNode(x, activeList, filterSet)),
+          });
+        }
+      });
+    } else {
+      children = rawKids.map(c => buildOrgNode(c, activeList, filterSet));
+    }
+
+    const cap = getCap(bp);
+    const loai = getLoai(bp.idLoai);
+    return {
+      id: bp.id,
+      isGroup: false,
+      name: bp.ten,
+      code: bp.ma,
+      cap,
+      typeLabel: loai?.ten || '',
+      isLanhDao: bp.isLanhDao,
+      soLuongNhanSu: bp.soNhanSu,
+      leaders: getEffectiveLeaders(bp),
+      children,
+    };
+  }
+
+  function orgCardBorderClass(cap, isGroup, isSelected) {
+    if (isSelected) return 'ring-2 ring-[#0075e1] border-[#0075e1] shadow-md';
+    if (isGroup) return 'border-dashed border-[#94a3b8] bg-[#f8fafc] hover:border-[#0075e1]';
+    if (cap === 1) return 'border-[#cbd5e1] border-t-[3px] border-t-[#1F3A68] bg-white hover:border-[#0075e1]';
+    if (cap === 2) return 'border-[#e2e8f0] border-t-[3px] border-t-[#9A6A1F] bg-white hover:border-[#0075e1]';
+    return 'border-[#e2e8f0] border-t-[3px] border-t-[#4F6F5A] bg-white hover:border-[#0075e1]';
+  }
+
+  function renderOrgBranch(node, filterSet) {
+    const hasKids = node.children.length > 0;
+    const isExpanded = filterSet ? true : state.orgExpanded.has(node.id);
+    const isSelected = !node.isGroup && state.orgDrawerOpen && state.selectedBoPhanId === node.id;
+    const primaryLeader = node.leaders[0];
+    const moreCount = Math.max(0, node.leaders.length - 1);
+
+    const cardHtml = `
+      <div class="relative flex flex-col items-center">
+        <div
+          data-org-node="${node.id}"
+          data-is-group="${node.isGroup ? '1' : '0'}"
+          class="w-[276px] h-[102px] rounded-[10px] border shadow-xs cursor-pointer transition-all flex flex-col justify-between px-3 py-2 text-left ${orgCardBorderClass(node.cap, node.isGroup, isSelected)}"
+        >
+          <!-- Hàng 1: Tên đơn vị + Mã -->
+          <div class="flex min-w-0 items-start gap-1.5">
+            <span class="line-clamp-2 min-w-0 flex-1 break-words text-[12px] font-bold leading-4 text-[#0f172a]" title="${node.name}">
+              ${node.name}
+            </span>
+            ${node.code ? `<span class="max-w-[92px] shrink-0 truncate rounded-[5px] border border-[#e2e8f0] bg-[#f8fafc] px-1.5 py-0.5 text-[10px] font-semibold leading-3 text-[#475569]">${node.code}</span>` : ''}
           </div>
 
-          ${childCap1.map(c1 => `
-            <div class="rounded-[10px] border border-[#D6DEEA] bg-[#F3F6FA] p-3.5 space-y-2.5">
-              <div data-jump="${c1.id}" class="cursor-pointer border-b border-[#D6DEEA] pb-2">
-                <div class="text-[11px] font-semibold text-[#1F3A68]">Cấp 1 – Điều hành · Không có pháp nhân riêng</div>
-                <div class="text-[14px] font-bold text-[#111827]">${c1.ten}</div>
+          <!-- Hàng 2: Lãnh đạo ưu tiên (nếu có) -->
+          <div class="min-h-[22px] flex items-center">
+            ${primaryLeader ? `
+              <div class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#e2e8f0] bg-white pl-1 pr-2 py-0.5 shadow-xs">
+                <span class="shrink-0 rounded-full bg-[#eff6ff] text-[#0075e1] px-1.5 py-0.5 text-[10px] font-semibold leading-none">${primaryLeader.vaiTro.split(' ')[0]}</span>
+                <span class="truncate text-[11px] font-semibold text-[#334155]">${primaryLeader.hoTen}</span>
               </div>
-              <div class="space-y-1.5">
-                ${activeList.filter(b => b.parentId === c1.id).map(sub => `
-                  <div data-jump="${sub.id}" class="cursor-pointer rounded-[6px] border border-[#D6DEEA] bg-white px-2.5 py-1.5 text-[12px] hover:border-[#1F3A68]">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="font-medium text-[#111827] truncate">${sub.ten}</span>
-                      <span class="shrink-0 text-[11px] text-[#7E5617]">Tầng ${getDepth(sub.id)} · C2</span>
-                    </div>
-                    ${activeList.filter(leaf => leaf.parentId === sub.id).map(leaf => `
-                      <div class="mt-1 pl-2 border-l-2 border-[#D9E3DC] text-[11px] text-[#4F6F5A]">${leaf.ten} (Tầng ${getDepth(leaf.id)} · C3)</div>
-                    `).join('')}
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          `).join('')}
+            ` : node.isLanhDao ? `
+              <span class="rounded-full border border-[#fde68a] bg-[#fffbeb] px-2 py-0.5 text-[10px] font-semibold text-[#b45309]">Ban lãnh đạo</span>
+            ` : ''}
+          </div>
+
+          <!-- Hàng 3: Số nhân sự + lãnh đạo khác + loại đơn vị -->
+          <div class="flex items-center gap-1.5 h-5">
+            <span class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#e2e8f0] bg-[#f1f5f9] px-1.5 py-0.5 text-[10px] font-semibold leading-3 text-[#475569]" title="Số lượng nhân sự">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              ${node.soLuongNhanSu}
+            </span>
+            ${moreCount > 0 ? `<span class="shrink-0 rounded-full border border-[#e2e8f0] bg-white px-1.5 py-0.5 text-[10px] font-medium leading-3 text-[#475569]">+${moreCount} lãnh đạo</span>` : ''}
+            <span class="flex-1"></span>
+            ${node.typeLabel ? `<span class="max-w-[130px] shrink-0 truncate rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-3 ${capBadgeClass(node.cap)}">${node.typeLabel}</span>` : ''}
+          </div>
         </div>
+
+        ${hasKids ? `
+          <button
+            data-org-toggle="${node.id}"
+            title="${isExpanded ? 'Thu gọn nhánh' : 'Mở rộng nhánh'}"
+            class="z-10 -mt-2.5 h-5 min-w-[24px] px-1.5 rounded-full border border-[#cbd5e1] bg-white text-[10px] font-bold text-[#475569] shadow-xs hover:border-[#0075e1] hover:text-[#0075e1] flex items-center justify-center"
+          >
+            ${isExpanded ? '−' : `+${node.children.length}`}
+          </button>
+        ` : ''}
       </div>
     `;
 
-    host.querySelectorAll('[data-jump]').forEach(el => {
-      el.addEventListener('click', () => {
-        state.selectedBoPhanId = el.getAttribute('data-jump');
-        state.viewMode = 'tree';
-        getAncestors(state.selectedBoPhanId).forEach(a => state.expanded.add(a.id));
-        renderBoPhanScreen();
+    return `
+      <li>
+        ${cardHtml}
+        ${hasKids && isExpanded ? `<ul>${node.children.map(c => renderOrgBranch(c, filterSet)).join('')}</ul>` : ''}
+      </li>
+    `;
+  }
+
+  function renderBlockView(activeList, filterSet) {
+    const rootBp = getBoPhan('iuh');
+    const orgRoot = buildOrgNode(rootBp, activeList, filterSet);
+
+    const host = document.getElementById('blockHost');
+    host.innerHTML = `
+      <!-- Floating smart-org-toolbar góc dưới trái + chú giải góc trên trái -->
+      <div class="pointer-events-none absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2 text-[11px]">
+        <span class="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#e2e8f0] bg-white/95 px-2.5 py-1 shadow-xs text-[#334155]">
+          <span class="h-2.5 w-2.5 rounded-full bg-[#1F3A68]"></span>Cấp 1 – Điều hành
+        </span>
+        <span class="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#e2e8f0] bg-white/95 px-2.5 py-1 shadow-xs text-[#334155]">
+          <span class="h-2.5 w-2.5 rounded-full bg-[#9A6A1F]"></span>Cấp 2 – Nghiệp vụ
+        </span>
+        <span class="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#e2e8f0] bg-white/95 px-2.5 py-1 shadow-xs text-[#334155]">
+          <span class="h-2.5 w-2.5 rounded-full bg-[#4F6F5A]"></span>Cấp 3 – Cơ bản
+        </span>
+      </div>
+
+      <div class="absolute bottom-3 left-3 z-20 inline-flex items-center gap-1 rounded-[8px] border border-[#e2e8f0] bg-white p-1 shadow-sm text-[12px]">
+        <button id="orgZoomOut" title="Thu nhỏ" class="h-7 w-7 rounded hover:bg-[#f1f5f9] font-bold text-[#334155]">−</button>
+        <span class="px-1.5 font-mono text-[11px] text-[#475569] min-w-[44px] text-center">${Math.round(state.orgZoom * 100)}%</span>
+        <button id="orgZoomIn" title="Phóng to" class="h-7 w-7 rounded hover:bg-[#f1f5f9] font-bold text-[#334155]">+</button>
+        <div class="h-4 w-px bg-[#e2e8f0] mx-0.5"></div>
+        <button id="orgResetZoom" class="h-7 px-2 rounded hover:bg-[#f1f5f9] text-[11px] font-medium text-[#334155]">100%</button>
+        <button id="orgCollapseAll" class="h-7 px-2 rounded hover:bg-[#f1f5f9] text-[11px] font-medium text-[#334155]">Thu gọn</button>
+        <button id="orgExpandAll" class="h-7 px-2 rounded hover:bg-[#f1f5f9] text-[11px] font-medium text-[#334155]">Mở hết</button>
+      </div>
+
+      <!-- Canvas cuộn sơ đồ -->
+      <div id="orgScrollStage" class="flex-1 overflow-auto scrollbar p-8 pt-12 pb-16">
+        <div class="org-tree inline-block min-w-full origin-top-left transition-transform duration-150" style="transform: scale(${state.orgZoom});">
+          <ul>${renderOrgBranch(orgRoot, filterSet)}</ul>
+        </div>
+      </div>
+
+      <!-- Drawer chi tiết trượt phải khi bấm vào 1 thẻ (giống asc.hrm.fe) -->
+      ${state.orgDrawerOpen ? `
+        <div class="absolute inset-y-0 right-0 z-30 w-full max-w-[540px] border-l border-[#e5e7eb] bg-[#f8fafc] shadow-2xl flex flex-col min-h-0">
+          <div id="orgDrawerDetail" class="flex-1 flex flex-col min-h-0 overflow-hidden"></div>
+        </div>
+      ` : ''}
+    `;
+
+    if (state.orgDrawerOpen) {
+      renderBoPhanDetail('orgDrawerDetail', true);
+    }
+
+    host.querySelectorAll('[data-org-toggle]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-org-toggle');
+        if (state.orgExpanded.has(id)) state.orgExpanded.delete(id);
+        else state.orgExpanded.add(id);
+        renderBlockView(activeList, filterSet);
       });
     });
+
+    host.querySelectorAll('[data-org-node]').forEach(card => {
+      card.addEventListener('click', () => {
+        const id = card.getAttribute('data-org-node');
+        const isGroup = card.getAttribute('data-is-group') === '1';
+        if (isGroup) {
+          if (state.orgExpanded.has(id)) state.orgExpanded.delete(id);
+          else state.orgExpanded.add(id);
+          renderBlockView(activeList, filterSet);
+          return;
+        }
+        state.selectedBoPhanId = id;
+        state.orgDrawerOpen = true;
+        renderBlockView(activeList, filterSet);
+      });
+    });
+
+    document.getElementById('orgZoomOut').onclick = () => { state.orgZoom = Math.max(0.5, +(state.orgZoom - 0.1).toFixed(2)); renderBlockView(activeList, filterSet); };
+    document.getElementById('orgZoomIn').onclick = () => { state.orgZoom = Math.min(1.3, +(state.orgZoom + 0.1).toFixed(2)); renderBlockView(activeList, filterSet); };
+    document.getElementById('orgResetZoom').onclick = () => { state.orgZoom = 1; renderBlockView(activeList, filterSet); };
+    document.getElementById('orgCollapseAll').onclick = () => { state.orgExpanded = new Set(['iuh']); renderBlockView(activeList, filterSet); };
+    document.getElementById('orgExpandAll').onclick = () => {
+      const addAll = n => { state.orgExpanded.add(n.id); n.children.forEach(addAll); };
+      addAll(orgRoot);
+      renderBlockView(activeList, filterSet);
+    };
   }
 
   function renderTableView(activeList, filterSet) {

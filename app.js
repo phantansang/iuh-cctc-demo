@@ -14,13 +14,14 @@
     activeMenu: 'bo-phan',
     viewMode: 'tree',
     selectedBoPhanId: 'iuh',
-    expanded: new Set(['iuh', 'pb-120', 'pb-113', 'phqn', 'pb-241', 'csth', 'cstb', 'csna']),
+    expanded: new Set(['iuh', 'sec:iuh:cap1', 'sec:iuh:cap2', 'pb-120', 'pb-113', 'phqn', 'pb-241', 'csth', 'cstb', 'csna']),
     orgExpanded: new Set(['iuh', 'nhom:iuh:l-phanhieu', 'phqn', 'csth', 'cstb', 'csna']),
     orgNhomTheoLoai: true,
     orgZoom: 0.9,
     orgDrawerOpen: false,
     search: '',
     capFilter: '',
+    dieuHanhFilter: '', // '' = Toàn trường, 'iuh-direct' = Chỉ Trụ sở chính TP.HCM, hoặc id của 1 đơn vị Cấp 1 (phqn/csth/cstb/csna)
     loaiBoPhan: structuredClone(DATA.loaiBoPhan),
     diaDiem: structuredClone(DATA.diaDiem),
     boPhan: structuredClone(DATA.boPhan),
@@ -108,7 +109,14 @@
   }
 
   function getActiveBoPhanList() {
-    return state.boPhan;
+    if (!state.dieuHanhFilter) return state.boPhan;
+    if (state.dieuHanhFilter === 'iuh-direct') {
+      // Chỉ giữ nút gốc IUH và các đơn vị có đơn vị điều hành gần nhất là IUH (loại 4 nhánh Phân hiệu/Cơ sở Cấp 1)
+      return state.boPhan.filter(bp => getDieuHanh(bp.id)?.id === 'iuh');
+    }
+    // Chọn 1 Phân hiệu / Cơ sở Cấp 1 cụ thể: chỉ giữ nhánh của đơn vị đó
+    const targetId = state.dieuHanhFilter;
+    return state.boPhan.filter(bp => bp.id === targetId || getAncestors(bp.id).some(a => a.id === targetId));
   }
 
   function getFilteredSet(activeList) {
@@ -140,7 +148,10 @@
   // ===== MÀN 1: CƠ CẤU TỔ CHỨC =====
   function renderBoPhanScreen() {
     const activeList = getActiveBoPhanList();
-    if (!activeList.some(b => b.id === state.selectedBoPhanId)) state.selectedBoPhanId = 'iuh';
+    if (!activeList.some(b => b.id === state.selectedBoPhanId)) {
+      state.selectedBoPhanId = state.dieuHanhFilter && state.dieuHanhFilter !== 'iuh-direct' ? state.dieuHanhFilter : 'iuh';
+    }
+    const cap1Branches = state.boPhan.filter(b => b.parentId === 'iuh' && getCap(b) === 1);
 
     const content = document.getElementById('mainContent');
     content.innerHTML = `
@@ -148,13 +159,21 @@
         <!-- asc-filter-toolbar -->
         <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#e5e7eb] bg-white px-3.5 py-2.5 shrink-0">
           <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-            <div class="relative w-full sm:w-[240px]">
+            <div class="relative w-full sm:w-[220px]">
               <input id="bpSearch" type="text" value="${state.search.replace(/"/g, '&quot;')}" placeholder="Tìm kiếm mã, tên đơn vị..."
                 class="h-8 w-full rounded-[6px] border border-[#d1d5db] pl-3 pr-8 text-[13px] text-[#111827] placeholder:text-[#94a3b8] focus:border-[#0075e1] focus:outline-none" />
               <svg class="w-4 h-4 text-[#94a3b8] absolute right-2.5 top-2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             </div>
             <div class="inline-flex items-center h-8 rounded-[6px] border border-[#d1d5db] bg-white overflow-hidden">
-              <span class="px-2.5 text-[12px] text-[#6b7280] bg-[#f8fafc] border-r border-[#e5e7eb] h-full flex items-center">Cấp đơn vị</span>
+              <span class="px-2.5 text-[12px] text-[#6b7280] bg-[#f8fafc] border-r border-[#e5e7eb] h-full flex items-center whitespace-nowrap">Đơn vị điều hành</span>
+              <select id="bpDieuHanhFilter" class="h-full px-2.5 text-[13px] text-[#111827] bg-white focus:outline-none">
+                <option value="" ${state.dieuHanhFilter === '' ? 'selected' : ''}>Toàn trường (5 đơn vị cấp 1)</option>
+                <option value="iuh-direct" ${state.dieuHanhFilter === 'iuh-direct' ? 'selected' : ''}>Trụ sở chính TP.HCM (IUH)</option>
+                ${cap1Branches.map(b => `<option value="${b.id}" ${state.dieuHanhFilter === b.id ? 'selected' : ''}>${b.ten}</option>`).join('')}
+              </select>
+            </div>
+            <div class="inline-flex items-center h-8 rounded-[6px] border border-[#d1d5db] bg-white overflow-hidden">
+              <span class="px-2.5 text-[12px] text-[#6b7280] bg-[#f8fafc] border-r border-[#e5e7eb] h-full flex items-center whitespace-nowrap">Cấp đơn vị</span>
               <select id="bpCapFilter" class="h-full px-2.5 text-[13px] text-[#111827] bg-white focus:outline-none">
                 <option value="">Tất cả</option>
                 <option value="1" ${state.capFilter === '1' ? 'selected' : ''}>Cấp 1 – Điều hành</option>
@@ -200,12 +219,25 @@
       state.search = e.target.value;
       renderBoPhanBody(activeList, getFilteredSet(activeList));
     });
+    document.getElementById('bpDieuHanhFilter').addEventListener('change', e => {
+      state.dieuHanhFilter = e.target.value;
+      if (state.dieuHanhFilter && state.dieuHanhFilter !== 'iuh-direct') {
+        state.selectedBoPhanId = state.dieuHanhFilter;
+        state.expanded.add(state.dieuHanhFilter);
+        state.orgExpanded.add(state.dieuHanhFilter);
+      } else {
+        state.selectedBoPhanId = 'iuh';
+      }
+      renderBoPhanScreen();
+    });
     document.getElementById('bpCapFilter').addEventListener('change', e => {
       state.capFilter = e.target.value;
       renderBoPhanBody(activeList, getFilteredSet(activeList));
     });
     document.getElementById('btnExpandAll').addEventListener('click', () => {
       activeList.forEach(b => state.expanded.add(b.id));
+      state.expanded.add('sec:iuh:cap1');
+      state.expanded.add('sec:iuh:cap2');
       renderBoPhanBody(activeList, getFilteredSet(activeList));
     });
     const chkNhom = document.getElementById('chkNhomTheoLoai');
@@ -255,37 +287,74 @@
 
   function renderTreeList(activeList, filterSet) {
     let count = 0;
+    const activeIds = new Set(activeList.map(b => b.id));
+    const rootNodes = activeList.filter(b => (!b.parentId || !activeIds.has(b.parentId)) && (!filterSet || filterSet.has(b.id)));
 
-    function branch(parentId, level) {
-      const kids = activeList.filter(b => b.parentId === parentId && (!filterSet || filterSet.has(b.id)));
-      return kids.map(bp => {
-        count++;
-        const sub = activeList.filter(b => b.parentId === bp.id && (!filterSet || filterSet.has(b.id)));
-        const hasSub = sub.length > 0;
-        const isOpen = filterSet ? true : state.expanded.has(bp.id);
-        const cap = getCap(bp);
-        const sel = bp.id === state.selectedBoPhanId;
-        return `
-          <div>
-            <div data-bp="${bp.id}" class="flex items-center gap-1.5 rounded-[6px] px-2 py-1.5 cursor-pointer text-[13px] transition-colors ${sel ? 'bg-[#eff6ff] text-[#0075e1] font-semibold' : 'hover:bg-[#f3f4f6] text-[#212121]'}"
-                 style="padding-left:${level * 18 + 8}px">
-              <button data-toggle="${bp.id}" class="w-4 h-4 flex items-center justify-center rounded text-[#94a3b8] hover:text-[#374151] ${hasSub ? '' : 'invisible'}">
-                <svg class="w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    function renderNodeItem(bp, level) {
+      count++;
+      const sub = activeList.filter(b => b.parentId === bp.id && (!filterSet || filterSet.has(b.id)));
+      const hasSub = sub.length > 0;
+      const isOpen = filterSet ? true : state.expanded.has(bp.id);
+      const cap = getCap(bp);
+      const sel = bp.id === state.selectedBoPhanId;
+
+      let childrenHtml = '';
+      if (hasSub && isOpen) {
+        const cap1Kids = sub.filter(c => getCap(c) === 1);
+        const cap2PlusKids = sub.filter(c => getCap(c) !== 1);
+
+        // Khi 1 nút Cấp 1 có đồng thời Phân hiệu/Cơ sở (Cấp 1) và Phòng/Khoa (Cấp 2), tách rõ 2 khu vực hiển thị
+        if (cap === 1 && cap1Kids.length > 0 && cap2PlusKids.length > 0) {
+          const sec1Id = `sec:${bp.id}:cap1`;
+          const sec2Id = `sec:${bp.id}:cap2`;
+          const sec1Open = filterSet ? true : state.expanded.has(sec1Id);
+          const sec2Open = filterSet ? true : state.expanded.has(sec2Id);
+          const pad = (level + 1) * 16 + 8;
+
+          childrenHtml = `
+            <div class="mt-1.5 mb-1" style="padding-left:${pad}px">
+              <button data-toggle="${sec1Id}" class="w-full flex items-center gap-1.5 rounded-[6px] border border-[#d6deea] bg-[#f3f6fa] px-2.5 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-[#1f3a68] hover:bg-[#e8eff8]">
+                <svg class="w-3.5 h-3.5 shrink-0 transition-transform ${sec1Open ? 'rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                <span class="flex-1">Phân hiệu / Cơ sở trực thuộc</span>
+                <span class="rounded-full bg-white px-1.5 py-0.2 text-[10px] font-mono text-[#1f3a68] border border-[#d6deea]">${cap1Kids.length}</span>
               </button>
-              ${capIcon(cap, 15)}
-              <span class="truncate flex-1 ${bp.hienThi === false ? 'line-through text-[#94a3b8]' : ''}">${bp.ten}</span>
-              ${bp.hienThi === false ? '<span class="shrink-0 rounded-full border border-[#fde68a] bg-[#fffbeb] px-1.5 py-0.5 text-[10px] font-medium text-[#b45309]">Ẩn</span>' : ''}
-              ${bp.isLanhDao ? '<span class="shrink-0 rounded-full border border-[#fde68a] bg-[#fffbeb] px-1.5 py-0.5 text-[11px] font-medium text-[#b45309]">Ban LĐ</span>' : ''}
-              <span class="shrink-0 text-[11px] font-mono text-[#6b7280] w-8 text-right">${bp.soNhanSu}</span>
             </div>
-            ${hasSub && isOpen ? branch(bp.id, level + 1) : ''}
+            ${sec1Open ? `<div class="space-y-0.5 mb-2">${cap1Kids.map(c => renderNodeItem(c, level + 1)).join('')}</div>` : ''}
+
+            <div class="mt-1 mb-1" style="padding-left:${pad}px">
+              <button data-toggle="${sec2Id}" class="w-full flex items-center gap-1.5 rounded-[6px] border border-[#eadfcc] bg-[#faf6ef] px-2.5 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-[#7e5617] hover:bg-[#f5ede0]">
+                <svg class="w-3.5 h-3.5 shrink-0 transition-transform ${sec2Open ? 'rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                <span class="flex-1">Khoa, Phòng, Ban, Viện, Trung tâm trực thuộc</span>
+                <span class="rounded-full bg-white px-1.5 py-0.2 text-[10px] font-mono text-[#7e5617] border border-[#eadfcc]">${cap2PlusKids.length}</span>
+              </button>
+            </div>
+            ${sec2Open ? `<div class="space-y-0.5">${cap2PlusKids.map(c => renderNodeItem(c, level + 1)).join('')}</div>` : ''}
+          `;
+        } else {
+          childrenHtml = sub.map(c => renderNodeItem(c, level + 1)).join('');
+        }
+      }
+
+      return `
+        <div>
+          <div data-bp="${bp.id}" class="flex items-center gap-1.5 rounded-[6px] px-2 py-1.5 cursor-pointer text-[13px] transition-colors ${sel ? 'bg-[#eff6ff] text-[#0075e1] font-semibold' : 'hover:bg-[#f3f4f6] text-[#212121]'}"
+               style="padding-left:${level * 16 + 8}px">
+            <button data-toggle="${bp.id}" class="w-4 h-4 flex items-center justify-center rounded text-[#94a3b8] hover:text-[#374151] ${hasSub ? '' : 'invisible'}">
+              <svg class="w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            ${capIcon(cap, 15)}
+            <span class="truncate flex-1 ${bp.hienThi === false ? 'line-through text-[#94a3b8]' : ''}">${bp.ten}</span>
+            ${bp.hienThi === false ? '<span class="shrink-0 rounded-full border border-[#fde68a] bg-[#fffbeb] px-1.5 py-0.5 text-[10px] font-medium text-[#b45309]">Ẩn</span>' : ''}
+            ${bp.isLanhDao ? '<span class="shrink-0 rounded-full border border-[#fde68a] bg-[#fffbeb] px-1.5 py-0.5 text-[11px] font-medium text-[#b45309]">Ban LĐ</span>' : ''}
+            <span class="shrink-0 text-[11px] font-mono text-[#6b7280] w-8 text-right">${bp.soNhanSu}</span>
           </div>
-        `;
-      }).join('');
+          ${childrenHtml}
+        </div>
+      `;
     }
 
     const container = document.getElementById('treeList');
-    container.innerHTML = branch(null, 0) || '<div class="p-6 text-center text-[13px] text-[#6b7280]">Không tìm thấy đơn vị phù hợp.</div>';
+    container.innerHTML = rootNodes.map(n => renderNodeItem(n, 0)).join('') || '<div class="p-6 text-center text-[13px] text-[#6b7280]">Không tìm thấy đơn vị phù hợp.</div>';
     document.getElementById('treeCounter').textContent = `${count} đơn vị`;
 
     container.querySelectorAll('[data-toggle]').forEach(btn => {
@@ -559,6 +628,7 @@
 
   function orgCardBorderClass(cap, isGroup, isSelected) {
     if (isSelected) return 'ring-2 ring-[#0075e1] border-[#0075e1] shadow-md';
+    if (isGroup && cap === 1) return 'border-dashed border-[#1F3A68] bg-[#f3f6fa] hover:border-[#0075e1]';
     if (isGroup) return 'border-dashed border-[#94a3b8] bg-[#f8fafc] hover:border-[#0075e1]';
     if (cap === 1) return 'border-[#cbd5e1] border-t-[3px] border-t-[#1F3A68] bg-white hover:border-[#0075e1]';
     if (cap === 2) return 'border-[#e2e8f0] border-t-[3px] border-t-[#9A6A1F] bg-white hover:border-[#0075e1]';
@@ -632,7 +702,8 @@
   }
 
   function renderBlockView(activeList, filterSet) {
-    const rootBp = getBoPhan('iuh');
+    const activeIds = new Set(activeList.map(b => b.id));
+    const rootBp = activeList.find(b => !b.parentId || !activeIds.has(b.parentId)) || getBoPhan('iuh');
     const orgRoot = buildOrgNode(rootBp, activeList, filterSet);
 
     const host = document.getElementById('blockHost');

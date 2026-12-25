@@ -14,8 +14,8 @@
     activeMenu: 'bo-phan',
     viewMode: 'tree',
     selectedBoPhanId: 'iuh',
-    expanded: new Set(['iuh', 'cntt', 'kck', 'kkho', 'phqn', 'kcn-phqn', 'csth']),
-    orgExpanded: new Set(['iuh', 'nhom:iuh:l-phanhieu', 'phqn', 'csth']),
+    expanded: new Set(['iuh', 'pb-120', 'pb-113', 'phqn', 'pb-241', 'csth', 'cstb', 'csna']),
+    orgExpanded: new Set(['iuh', 'nhom:iuh:l-phanhieu', 'phqn', 'csth', 'cstb', 'csna']),
     orgNhomTheoLoai: true,
     orgZoom: 0.9,
     orgDrawerOpen: false,
@@ -273,7 +273,8 @@
                 <svg class="w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
               </button>
               ${capIcon(cap, 15)}
-              <span class="truncate flex-1">${bp.ten}</span>
+              <span class="truncate flex-1 ${bp.hienThi === false ? 'line-through text-[#94a3b8]' : ''}">${bp.ten}</span>
+              ${bp.hienThi === false ? '<span class="shrink-0 rounded-full border border-[#fde68a] bg-[#fffbeb] px-1.5 py-0.5 text-[10px] font-medium text-[#b45309]">Ẩn</span>' : ''}
               ${bp.isLanhDao ? '<span class="shrink-0 rounded-full border border-[#fde68a] bg-[#fffbeb] px-1.5 py-0.5 text-[11px] font-medium text-[#b45309]">Ban LĐ</span>' : ''}
               <span class="shrink-0 text-[11px] font-mono text-[#6b7280] w-8 text-right">${bp.soNhanSu}</span>
             </div>
@@ -973,7 +974,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="rounded-[10px] border border-[#e5e7eb] bg-white p-3.5"><div class="text-[12px] text-[#6b7280]">Tổng dòng danh sách IUH</div><div class="text-2xl font-bold font-mono text-[#0075e1]">108</div></div>
           <div class="rounded-[10px] border border-[#e5e7eb] bg-white p-3.5"><div class="text-[12px] text-[#6b7280]">Đơn vị cũ (DM_DonVi)</div><div class="text-2xl font-bold font-mono text-[#111827]">6</div></div>
-          <div class="rounded-[10px] border border-[#e5e7eb] bg-white p-3.5"><div class="text-[12px] text-[#6b7280]">Đơn vị cấp 1 có bộ máy</div><div class="text-2xl font-bold font-mono text-[#1F3A68]">3</div></div>
+          <div class="rounded-[10px] border border-[#e5e7eb] bg-white p-3.5"><div class="text-[12px] text-[#6b7280]">Đơn vị cấp 1 (Điều hành)</div><div class="text-2xl font-bold font-mono text-[#1F3A68]">5</div></div>
           <div class="rounded-[10px] border border-[#e5e7eb] bg-white p-3.5"><div class="text-[12px] text-[#6b7280]">Dòng cần làm sạch / xác nhận</div><div class="text-2xl font-bold font-mono text-[#b45309]">48</div></div>
         </div>
 

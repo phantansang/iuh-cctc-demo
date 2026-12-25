@@ -3,80 +3,152 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IUH — Mô phỏng Cơ cấu tổ chức (HRM Modernization)</title>
+  <title>Cơ cấu tổ chức — ASC EMS</title>
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    :root {
+      --sb-primary-color: #0075e1;
+      --smart-primary-50: #eff6ff;
+      --smart-primary-100: #dbeafe;
+      --smart-primary-700: #005bb5;
+      --app-bg-canvas: #f4f6f9;
+      --app-border-color: #e5e7eb;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #212121;
+      background: var(--app-bg-canvas);
+    }
+    .scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .scrollbar::-webkit-scrollbar-track { background: transparent; }
   </style>
 </head>
-<body class="h-screen overflow-hidden bg-[#F1F5F9] text-slate-800 flex flex-col">
-  <!-- Topbar ASC -->
-  <header class="h-12 shrink-0 bg-[#035BA9] text-white px-4 flex items-center justify-between gap-3 shadow-sm">
-    <div class="flex items-center gap-3 min-w-0">
-      <div class="font-bold tracking-tight text-sm flex items-center gap-2">
-        <span class="rounded bg-white px-2 py-0.5 text-[#035BA9] font-extrabold text-xs">ASC</span>
-        <span class="truncate">HRM Modernization · Mô phỏng Cơ cấu tổ chức IUH</span>
-      </div>
+<body class="h-screen overflow-hidden flex text-[14px]">
+  <!-- Sidebar trắng chuẩn ASC Portal -->
+  <aside class="w-[244px] shrink-0 border-r border-[#e5e7eb] bg-white hidden md:flex flex-col select-none">
+    <div class="h-[52px] shrink-0 flex items-center gap-2.5 px-4 border-b border-[#e5e7eb]">
+      <img src="./assets/logo.png" alt="ASC" class="h-7 w-auto object-contain" />
+      <div class="h-4 w-px bg-[#e5e7eb]"></div>
+      <span class="text-[13px] font-semibold tracking-tight text-[#111827] truncate">Quản trị nhân sự</span>
     </div>
-    <div class="flex items-center gap-3 text-xs shrink-0">
-      <label class="inline-flex items-center gap-2 cursor-pointer rounded-full bg-white/15 px-3 py-1 hover:bg-white/20">
-        <input id="multiCap1Switch" type="checkbox" checked class="accent-white rounded" />
-        <span id="modeLabel" class="font-medium">IUH (Nhiều cấp 1)</span>
-      </label>
-    </div>
-  </header>
 
-  <!-- Main Shell -->
-  <div class="flex-1 min-h-0 flex overflow-hidden">
-    <!-- Left Sidebar (Menu phân hệ CCTC giống asc.hrm.fe) -->
-    <aside class="w-56 shrink-0 border-r border-slate-200 bg-white p-3 hidden md:flex flex-col justify-between">
-      <nav class="space-y-1">
-        <div class="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cơ cấu tổ chức</div>
-        <button data-menu="bo-phan"><span>🌳</span><span>Cơ cấu tổ chức</span></button>
-        <button data-menu="phap-nhan"><span>🏛️</span><span>Thông tin pháp nhân</span></button>
-        <button data-menu="dia-diem"><span>📍</span><span>Cơ sở</span></button>
-        <button data-menu="loai-bo-phan"><span>🏷️</span><span>Loại đơn vị</span></button>
-        <div class="pt-3 mt-3 border-t border-slate-100">
-          <div class="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Đối chiếu BA</div>
-          <button data-menu="audit"><span>📋</span><span>Đối chiếu 108 dòng IUH</span></button>
-        </div>
-      </nav>
-      <div class="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-[11px] text-slate-500 leading-relaxed">
-        Bản mô phỏng tĩnh tái hiện giao diện <strong class="text-slate-700">asc.hrm.fe</strong> (sau MR !185) trên dữ liệu phòng ban thật của IUH.
+    <nav class="flex-1 overflow-y-auto scrollbar p-2.5 space-y-1">
+      <div class="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8]">
+        Cơ cấu tổ chức
       </div>
-    </aside>
+      <button data-menu="bo-phan" class="menu-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <rect x="9" y="3" width="6" height="4" rx="1"/><rect x="3" y="17" width="6" height="4" rx="1"/><rect x="15" y="17" width="6" height="4" rx="1"/>
+          <path d="M12 7v5M6 17v-3a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/>
+        </svg>
+        <span>Cơ cấu tổ chức</span>
+      </button>
+      <button data-menu="phap-nhan" class="menu-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path d="M3 21h18M4 10h16M5 10v11M19 10v11M9 10v11M15 10v11M12 3l8 5H4l8-5z"/>
+        </svg>
+        <span>Thông tin cơ sở đào tạo</span>
+      </button>
+      <button data-menu="dia-diem" class="menu-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+        </svg>
+        <span>Cơ sở</span>
+      </button>
+      <button data-menu="loai-bo-phan" class="menu-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/>
+        </svg>
+        <span>Loại đơn vị</span>
+      </button>
+
+      <div class="pt-3 mt-3 border-t border-[#f1f5f9]">
+        <div class="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8]">
+          Chuyển đổi dữ liệu
+        </div>
+        <button data-menu="audit" class="menu-item">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
+          </svg>
+          <span>Đối chiếu dữ liệu IUH</span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="border-t border-[#e5e7eb] px-4 py-2.5 text-[11px] text-[#6b7280] flex items-center justify-between">
+      <span>Trường ĐH Công nghiệp TP.HCM</span>
+      <span class="font-mono text-[#94a3b8]">IUH</span>
+    </div>
+  </aside>
+
+  <!-- Right Workspace -->
+  <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
+    <!-- Top Header Bar trắng giống ASC Portal -->
+    <header class="h-[52px] shrink-0 border-b border-[#e5e7eb] bg-white px-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <img src="./assets/logo.png" alt="ASC" class="h-6 w-auto object-contain md:hidden" />
+        <nav class="flex items-center gap-1.5 text-[13px] min-w-0">
+          <span class="text-[#6b7280] hidden sm:inline">Cơ cấu tổ chức</span>
+          <svg class="w-3.5 h-3.5 text-[#9ca3af] hidden sm:inline shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+          <span id="pageTitle" class="font-semibold text-[#111827] truncate">Cơ cấu tổ chức</span>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <!-- Switch cấu hình AllowMultipleBoPhanDieuHanh -->
+        <label class="inline-flex items-center gap-2 cursor-pointer rounded-[6px] border border-[#e5e7eb] bg-[#f8fafc] px-2.5 py-1 text-[12px] text-[#374151] hover:border-[#cbd5e1]">
+          <input id="multiCap1Switch" type="checkbox" checked class="h-3.5 w-3.5 accent-[#0075e1] rounded" />
+          <span id="modeLabel" class="font-medium">Nhiều đơn vị cấp 1</span>
+        </label>
+
+        <div class="h-5 w-px bg-[#e5e7eb] hidden sm:block"></div>
+
+        <div class="hidden sm:flex items-center gap-2">
+          <div class="h-7 w-7 rounded-full bg-[#eff6ff] border border-[#dbeafe] text-[#0075e1] flex items-center justify-center text-[11px] font-semibold">
+            TC
+          </div>
+          <div class="leading-tight">
+            <div class="text-[12px] font-semibold text-[#111827]">Phòng TCHC</div>
+            <div class="text-[11px] text-[#6b7280]">IUH</div>
+          </div>
+        </div>
+      </div>
+    </header>
 
     <!-- Mobile nav -->
-    <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div class="md:hidden flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 py-1.5 shrink-0">
-        <button data-menu="bo-phan">Cơ cấu</button>
-        <button data-menu="phap-nhan">Pháp nhân</button>
-        <button data-menu="dia-diem">Cơ sở</button>
-        <button data-menu="loai-bo-phan">Loại ĐV</button>
-        <button data-menu="audit">Đối chiếu</button>
-      </div>
-
-      <main id="mainContent" class="flex-1 min-h-0 overflow-hidden"></main>
+    <div class="md:hidden flex items-center gap-1 overflow-x-auto border-b border-[#e5e7eb] bg-white px-2.5 py-1.5 shrink-0 text-xs">
+      <button data-menu="bo-phan" class="px-2.5 py-1 rounded">Cơ cấu tổ chức</button>
+      <button data-menu="phap-nhan" class="px-2.5 py-1 rounded">Cơ sở đào tạo</button>
+      <button data-menu="dia-diem" class="px-2.5 py-1 rounded">Cơ sở</button>
+      <button data-menu="loai-bo-phan" class="px-2.5 py-1 rounded">Loại đơn vị</button>
+      <button data-menu="audit" class="px-2.5 py-1 rounded">Đối chiếu</button>
     </div>
+
+    <!-- Main Content Container -->
+    <main id="mainContent" class="flex-1 min-h-0 overflow-hidden p-2.5"></main>
   </div>
 
-  <!-- Modal -->
+  <!-- Modal chuẩn SmartPanel -->
   <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-    <div class="w-full max-w-lg rounded-xl bg-white shadow-xl border border-slate-200 overflow-hidden">
-      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
-        <h3 id="modalTitle" class="text-sm font-semibold text-slate-800"></h3>
-        <button id="modalClose" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+    <div class="w-full max-w-[600px] rounded-[10px] bg-white shadow-xl border border-[#e5e7eb] overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#e5e7eb]">
+        <h3 id="modalTitle" class="text-[15px] font-semibold text-[#374151]"></h3>
+        <button id="modalClose" aria-label="Đóng" class="h-7 w-7 rounded-md flex items-center justify-center text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-      <div id="modalBody" class="p-4"></div>
-      <div class="flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200 bg-slate-50">
-        <button id="modalCancel" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Hủy</button>
-        <button id="modalSave" class="rounded-md bg-[#035BA9] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#024a8a]">Lưu</button>
+      <div id="modalBody" class="p-5"></div>
+      <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-[#e5e7eb] bg-[#f8fafc]">
+        <button id="modalCancel" class="h-8 rounded-[6px] border border-[#d1d5db] bg-white px-3.5 text-[13px] font-medium text-[#374151] hover:bg-[#f9fafb]">Hủy</button>
+        <button id="modalSave" class="h-8 rounded-[6px] bg-[#0075e1] px-4 text-[13px] font-medium text-white hover:bg-[#005bb5]">Lưu</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg"></div>
+  <!-- Notification Toast -->
+  <div id="toast" class="hidden fixed top-4 right-4 z-50 rounded-[8px] border border-[#bbf7d0] bg-[#f0fdf4] px-3.5 py-2.5 text-[13px] font-medium text-[#15803d] shadow-md"></div>
 
   <script src="./data.js"></script>
   <script src="./app.js"></script>

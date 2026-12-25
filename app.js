@@ -9,8 +9,8 @@
     'audit': 'Đối chiếu dữ liệu IUH (108 dòng)',
   };
 
+  // Cấu hình cố định theo mô hình triển khai của IUH (có Phân hiệu Quảng Ngãi & Cơ sở Thanh Hóa với Ban lãnh đạo và bộ máy riêng).
   const state = {
-    allowMultipleCap1: true,
     activeMenu: 'bo-phan',
     viewMode: 'tree',
     selectedBoPhanId: 'iuh',
@@ -104,9 +104,7 @@
   }
 
   function getActiveBoPhanList() {
-    if (state.allowMultipleCap1) return state.boPhan;
-    const hiddenCap1Ids = new Set(state.boPhan.filter(b => b.parentId !== null && getCap(b) === 1).map(b => b.id));
-    return state.boPhan.filter(b => !hiddenCap1Ids.has(b.id) && !getAncestors(b.id).some(a => hiddenCap1Ids.has(a.id)));
+    return state.boPhan;
   }
 
   function getFilteredSet(activeList) {
@@ -155,7 +153,7 @@
               <span class="px-2.5 text-[12px] text-[#6b7280] bg-[#f8fafc] border-r border-[#e5e7eb] h-full flex items-center">Cấp đơn vị</span>
               <select id="bpCapFilter" class="h-full px-2.5 text-[13px] text-[#111827] bg-white focus:outline-none">
                 <option value="">Tất cả</option>
-                ${state.allowMultipleCap1 ? `<option value="1" ${state.capFilter === '1' ? 'selected' : ''}>Cấp 1 – Điều hành</option>` : ''}
+                <option value="1" ${state.capFilter === '1' ? 'selected' : ''}>Cấp 1 – Điều hành</option>
                 <option value="2" ${state.capFilter === '2' ? 'selected' : ''}>Cấp 2 – Nghiệp vụ</option>
                 <option value="3" ${state.capFilter === '3' ? 'selected' : ''}>Cấp 3 – Cơ bản</option>
               </select>
@@ -681,7 +679,7 @@
 
   // ===== MÀN 3: CƠ SỞ =====
   function renderDiaDiemScreen() {
-    const rows = state.allowMultipleCap1 ? state.diaDiem : state.diaDiem.filter(d => d.idBoPhan === 'iuh');
+    const rows = state.diaDiem;
     document.getElementById('mainContent').innerHTML = `
       <div class="flex flex-col h-full min-h-0 rounded-[10px] border border-[#e5e7eb] bg-white overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e7eb] px-3.5 py-2.5 shrink-0">
@@ -699,7 +697,7 @@
                 <th class="px-3 py-2.5 font-semibold w-28">Thao tác</th>
                 <th class="px-3 py-2.5 font-semibold">Mã cơ sở</th>
                 <th class="px-3 py-2.5 font-semibold">Tên cơ sở</th>
-                ${state.allowMultipleCap1 ? '<th class="px-3 py-2.5 font-semibold">Đơn vị sở hữu</th>' : ''}
+                <th class="px-3 py-2.5 font-semibold">Đơn vị sở hữu</th>
                 <th class="px-3 py-2.5 font-semibold">Loại cơ sở</th>
                 <th class="px-3 py-2.5 font-semibold">Tỉnh / Thành phố</th>
                 <th class="px-3 py-2.5 font-semibold">Địa chỉ</th>
@@ -717,7 +715,7 @@
                     </td>
                     <td class="px-3 py-2 font-mono font-semibold text-[#0075e1]">${d.ma}</td>
                     <td class="px-3 py-2 font-medium text-[#111827]">${d.ten}</td>
-                    ${state.allowMultipleCap1 ? `<td class="px-3 py-2 text-[#4b5563]">${getBoPhan(d.idBoPhan)?.ten || '-'}</td>` : ''}
+                    <td class="px-3 py-2 text-[#4b5563]">${getBoPhan(d.idBoPhan)?.ten || '-'}</td>
                     <td class="px-3 py-2"><span class="rounded-full border px-2 py-0.5 text-[11px] font-medium ${isTSC ? 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8]' : 'border-[#e5e7eb] bg-[#f8fafc] text-[#4b5563]'}">${loaiDiaDiemLabel(d.loai)}</span></td>
                     <td class="px-3 py-2 text-[#4b5563]">${d.tinhThanh || '-'}</td>
                     <td class="px-3 py-2 text-[#6b7280]">${d.diaChi || '-'}</td>
@@ -761,7 +759,7 @@
                 <th class="px-3 py-2.5 font-semibold">Mã loại</th>
                 <th class="px-3 py-2.5 font-semibold">Tên loại đơn vị</th>
                 <th class="px-3 py-2.5 font-semibold">Cấp đơn vị</th>
-                ${state.allowMultipleCap1 ? '<th class="px-3 py-2.5 font-semibold">Loại pháp nhân</th>' : ''}
+                <th class="px-3 py-2.5 font-semibold">Loại pháp nhân</th>
                 <th class="px-3 py-2.5 font-semibold">Ghi chú</th>
               </tr>
             </thead>
@@ -773,7 +771,7 @@
                   <td class="px-3 py-2 font-mono font-semibold text-[#0075e1]">${l.ma}</td>
                   <td class="px-3 py-2 font-medium text-[#111827]">${l.ten}</td>
                   <td class="px-3 py-2"><span class="rounded-full border px-2 py-0.5 text-[11px] font-semibold ${capBadgeClass(l.cap)}">${DATA.CAP_LABEL[l.cap]}</span></td>
-                  ${state.allowMultipleCap1 ? `<td class="px-3 py-2">${l.loaiPhapNhan ? `<span class="rounded-full border border-[#bfdbfe] bg-[#eff6ff] px-2 py-0.5 text-[11px] font-semibold text-[#1d4ed8]">${phapNhanLabel(l.loaiPhapNhan)}</span>` : '<span class="text-[#9ca3af]">-</span>'}</td>` : ''}
+                  <td class="px-3 py-2">${l.loaiPhapNhan ? `<span class="rounded-full border border-[#bfdbfe] bg-[#eff6ff] px-2 py-0.5 text-[11px] font-semibold text-[#1d4ed8]">${phapNhanLabel(l.loaiPhapNhan)}</span>` : '<span class="text-[#9ca3af]">-</span>'}</td>
                   <td class="px-3 py-2 text-[#6b7280] text-[12px]">${l.note || '-'}</td>
                 </tr>
               `).join('')}
@@ -843,7 +841,7 @@
   }
 
   function openAddBoPhanModal() {
-    const allowedLoai = state.loaiBoPhan.filter(l => state.allowMultipleCap1 || l.cap !== 1);
+    const allowedLoai = state.loaiBoPhan;
     const body = `
       <div class="space-y-3.5 text-[13px]">
         <div>
@@ -961,8 +959,7 @@
   }
 
   function openLoaiModal(existing) {
-    const isSuaCap1 = existing?.cap === 1;
-    const capOpts = [1, 2, 3].filter(c => state.allowMultipleCap1 || isSuaCap1 || c !== 1);
+    const capOpts = [1, 2, 3];
     const body = `
       <div class="space-y-3.5 text-[13px]">
         <div class="grid grid-cols-2 gap-3">
@@ -989,7 +986,7 @@
       const ma = document.getElementById('mLMa').value.trim();
       const ten = document.getElementById('mLTen').value.trim();
       const cap = Number(document.getElementById('mLCap').value);
-      const loaiPhapNhan = cap === 1 ? (state.allowMultipleCap1 ? document.getElementById('mLPN').value : (existing?.loaiPhapNhan || '')) : '';
+      const loaiPhapNhan = cap === 1 ? document.getElementById('mLPN').value : '';
       if (!ma || !ten) { toast('Vui lòng nhập đầy đủ Mã và Tên loại đơn vị.', true); return false; }
       if (existing) {
         existing.ma = ma; existing.ten = ten; existing.cap = cap; existing.loaiPhapNhan = loaiPhapNhan;
@@ -1002,7 +999,7 @@
     });
 
     const togglePN = () => {
-      const show = state.allowMultipleCap1 && Number(document.getElementById('mLCap').value) === 1;
+      const show = Number(document.getElementById('mLCap').value) === 1;
       document.getElementById('mLPNWrap').classList.toggle('hidden', !show);
     };
     document.getElementById('mLCap').addEventListener('change', togglePN);
@@ -1029,14 +1026,6 @@
       state.activeMenu = btn.getAttribute('data-menu');
       renderActiveMenu();
     });
-  });
-
-  const multiSwitch = document.getElementById('multiCap1Switch');
-  multiSwitch.checked = state.allowMultipleCap1;
-  multiSwitch.addEventListener('change', () => {
-    state.allowMultipleCap1 = multiSwitch.checked;
-    if (!state.allowMultipleCap1 && state.capFilter === '1') state.capFilter = '';
-    renderActiveMenu();
   });
 
   renderActiveMenu();

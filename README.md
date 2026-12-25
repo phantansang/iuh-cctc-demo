@@ -6,7 +6,7 @@
 - **Cơ cấu tổ chức:** 3 chế độ xem (`Xem cây` Master–Detail, `Sơ đồ khối`, `Xem lưới`), tìm kiếm, lọc theo `Cấp đơn vị`, thêm mới đơn vị theo `Loại đơn vị`.
 - **Thông tin pháp nhân:** Thẻ tổng quan hiển thị chỉ đọc `Loại pháp nhân` (`Cơ sở đào tạo`), tài khoản ngân hàng 1-N, lịch sử đổi tên.
 - **Cơ sở:** Thêm / Sửa / Xóa cơ sở vật lý; khóa Xóa và đồng bộ tên cho `Trụ sở chính`.
-- **Loại đơn vị:** Tự ẩn/hiện cột & ô `Loại pháp nhân` và lựa chọn `Cấp 1` theo công tắc **Nhiều đơn vị cấp 1** trên thanh tiêu đề.
+- **Loại đơn vị:** Cấu hình cố định theo mô hình triển khai IUH (nhiều bộ phận điều hành vì có Phân hiệu Quảng Ngãi và Cơ sở Thanh Hóa), hiển thị đầy đủ Cấp 1–3 và cột `Loại pháp nhân`.
 - **Đối chiếu 108 dòng Legacy IUH:** Bảng phân loại các dòng rác test, dòng gán nhầm cơ sở, cặp trùng tên cũ/mới cần làm sạch trước khi chuyển đổi.
 
 ## Triển khai trên Cloudflare Pages

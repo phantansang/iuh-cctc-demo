@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IUH — Mô phỏng Cơ cấu tổ chức (HRM Modernization)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  </style>
+</head>
+<body class="h-screen overflow-hidden bg-[#F1F5F9] text-slate-800 flex flex-col">
+  <!-- Topbar ASC -->
+  <header class="h-12 shrink-0 bg-[#035BA9] text-white px-4 flex items-center justify-between gap-3 shadow-sm">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="font-bold tracking-tight text-sm flex items-center gap-2">
+        <span class="rounded bg-white px-2 py-0.5 text-[#035BA9] font-extrabold text-xs">ASC</span>
+        <span class="truncate">HRM Modernization · Mô phỏng Cơ cấu tổ chức IUH</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 text-xs shrink-0">
+      <label class="inline-flex items-center gap-2 cursor-pointer rounded-full bg-white/15 px-3 py-1 hover:bg-white/20">
+        <input id="multiCap1Switch" type="checkbox" checked class="accent-white rounded" />
+        <span id="modeLabel" class="font-medium">IUH (Nhiều cấp 1)</span>
+      </label>
+    </div>
+  </header>
+
+  <!-- Main Shell -->
+  <div class="flex-1 min-h-0 flex overflow-hidden">
+    <!-- Left Sidebar (Menu phân hệ CCTC giống asc.hrm.fe) -->
+    <aside class="w-56 shrink-0 border-r border-slate-200 bg-white p-3 hidden md:flex flex-col justify-between">
+      <nav class="space-y-1">
+        <div class="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cơ cấu tổ chức</div>
+        <button data-menu="bo-phan"><span>🌳</span><span>Cơ cấu tổ chức</span></button>
+        <button data-menu="phap-nhan"><span>🏛️</span><span>Thông tin pháp nhân</span></button>
+        <button data-menu="dia-diem"><span>📍</span><span>Cơ sở</span></button>
+        <button data-menu="loai-bo-phan"><span>🏷️</span><span>Loại đơn vị</span></button>
+        <div class="pt-3 mt-3 border-t border-slate-100">
+          <div class="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Đối chiếu BA</div>
+          <button data-menu="audit"><span>📋</span><span>Đối chiếu 108 dòng IUH</span></button>
+        </div>
+      </nav>
+      <div class="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-[11px] text-slate-500 leading-relaxed">
+        Bản mô phỏng tĩnh tái hiện giao diện <strong class="text-slate-700">asc.hrm.fe</strong> (sau MR !185) trên dữ liệu phòng ban thật của IUH.
+      </div>
+    </aside>
+
+    <!-- Mobile nav -->
+    <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div class="md:hidden flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 py-1.5 shrink-0">
+        <button data-menu="bo-phan">Cơ cấu</button>
+        <button data-menu="phap-nhan">Pháp nhân</button>
+        <button data-menu="dia-diem">Cơ sở</button>
+        <button data-menu="loai-bo-phan">Loại ĐV</button>
+        <button data-menu="audit">Đối chiếu</button>
+      </div>
+
+      <main id="mainContent" class="flex-1 min-h-0 overflow-hidden"></main>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-xl bg-white shadow-xl border border-slate-200 overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+        <h3 id="modalTitle" class="text-sm font-semibold text-slate-800"></h3>
+        <button id="modalClose" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+      <div id="modalBody" class="p-4"></div>
+      <div class="flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200 bg-slate-50">
+        <button id="modalCancel" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Hủy</button>
+        <button id="modalSave" class="rounded-md bg-[#035BA9] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#024a8a]">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg"></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
